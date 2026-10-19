@@ -1,625 +1,105 @@
 "use client";
+import Image from 'next/image';
+import { useEffect, useRef, useState } from 'react';
+import { school } from '../../data/school';
+import { buildRegistration, getChoices, getSteps, validateAnswer, type Draft, type Step } from '../../lib/registration';
+import { submitRegistration } from '../../lib/supabase';
 
-import { useEffect, useRef, useState } from "react";
-import { school } from "../../data/school";
-import { supabase } from "../../lib/supabase";
-
-type Step =
-  | "welcome"
-  | "audience"
-  | "direction"
-  | "englishGoal"
-  | "languageGoal"
-  | "level"
-  | "childAge"
-  | "time"
-  | "childName"
-  | "parentName"
-  | "adultName"
-  | "phone"
-  | "success";
-
-type Message = {
-  from: "bot" | "user";
-  text: string;
+const prompts: Record<Step, string> = {
+  audience: 'Для кого подбираем обучение?', direction: 'Какое направление вас интересует?',
+  goal: 'Какая цель обучения вам подходит?', level: 'Какой у вас сейчас уровень?',
+  age: 'Сколько лет ребёнку?', time: 'Когда вам удобно заниматься?',
+  name: 'Как зовут будущего ученика?', parent: 'Как зовут родителя?',
+  phone: 'Оставьте телефон, чтобы администратор подтвердил пробное занятие.',
 };
+const placeholders: Partial<Record<Step, string>> = { name: 'Имя ученика', parent: 'Имя родителя', phone: '+998 90 123 45 67' };
 
 export default function ChatDemo() {
-  const [step, setStep] = useState<Step>("welcome");
-
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      from: "bot",
-      text: school.welcomeText,
-    },
-  ]);
-
-  const [audience, setAudience] = useState("");
-  const [direction, setDirection] = useState("");
-  const [englishGoal, setEnglishGoal] = useState("");
-  const [languageGoal, setLanguageGoal] = useState("");
-  const [level, setLevel] = useState("");
-  const [childAge, setChildAge] = useState("");
-  const [time, setTime] = useState("");
-  const [childName, setChildName] = useState("");
-  const [parentName, setParentName] = useState("");
-  const [adultName, setAdultName] = useState("");
-  const [phone, setPhone] = useState("");
-
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
-
+  const [started, setStarted] = useState(false);
+  const [draft, setDraft] = useState<Draft>({});
+  const [index, setIndex] = useState(0);
+  const [input, setInput] = useState('');
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const requestId = useRef('');
+  const busy = useRef(false);
+  const end = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const steps = getSteps(draft);
+  const step = steps[index];
+  const review = started && !step;
+  const options = step ? getChoices(step, draft) : [];
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: "smooth",
-    });
-  }, [messages]);
-
-  function addUserMessage(text: string) {
-    setMessages((prev) => [
-      ...prev,
-      {
-        from: "user",
-        text,
-      },
-    ]);
+    end.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    inputRef.current?.focus();
+  }, [index, started, success, error]);
+  function answer(value: string) {
+    if (busy.current || !step) return;
+    try {
+      const cleaned = validateAnswer(step, value, draft);
+      setDraft({ ...draft, [step]: cleaned }); setIndex(index + 1); setInput(''); setError('');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Проверьте введённые данные.'); }
   }
-
-  function addBotMessage(text: string) {
-    setMessages((prev) => [
-      ...prev,
-      {
-        from: "bot",
-        text,
-      },
-    ]);
+  function back() {
+    if (busy.current) return;
+    const previous = Math.max(0, index - 1);
+    setInput(draft[steps[previous]] ?? '');
+    setDraft(Object.fromEntries(steps.slice(0, previous).map(key => [key, draft[key]])));
+    setIndex(previous); setError(''); setConsent(false); requestId.current = '';
   }
-
-  function startChat() {
-    addUserMessage("🚀 Записаться на пробное");
-
-    setTimeout(() => {
-      addBotMessage(school.audienceTitle);
-      setStep("audience");
-    }, 300);
+  async function send() {
+    if (busy.current || !consent || success) return;
+    busy.current = true; setSending(true); setError('');
+    try {
+      requestId.current ||= crypto.randomUUID();
+      await submitRegistration(buildRegistration(draft, requestId.current));
+      setSuccess(true);
+    } catch {
+      setError('Не удалось отправить заявку. Ответы сохранены на этой странице. Попробуйте ещё раз или позвоните в школу.');
+    } finally { busy.current = false; setSending(false); }
   }
-
-  function chooseAudience(value: string) {
-    setAudience(value);
-    addUserMessage(value);
-
-    setTimeout(() => {
-      addBotMessage(school.directionTitle);
-      setStep("direction");
-    }, 300);
+  function reset() {
+    setDraft({}); setIndex(0); setInput(''); setError(''); setConsent(false); setSuccess(false); setStarted(false); requestId.current = '';
   }
-
-  function chooseDirection(value: string) {
-    setDirection(value);
-    addUserMessage(value);
-
-    const isEnglish =
-      value.includes("Английский") ||
-      value.includes("IELTS") ||
-      value.includes("CEFR") ||
-      value.includes("Бизнес-английский");
-
-    const isLanguage =
-      value.includes("Русский") ||
-      value.includes("Узбекский") ||
-      value.includes("Корейский");
-
-    const isChildDevelopment =
-      value.includes("Ментальная") ||
-      value.includes("Шахматы") ||
-      value.includes("Рисование") ||
-      value.includes("Подготовка к школе");
-
-    if (isEnglish) {
-      setTimeout(() => {
-        addBotMessage(school.englishGoalTitle);
-        setStep("englishGoal");
-      }, 300);
-
-      return;
-    }
-
-    if (isLanguage) {
-      setTimeout(() => {
-        addBotMessage(school.languageGoalTitle);
-        setStep("languageGoal");
-      }, 300);
-
-      return;
-    }
-
-    if (isChildDevelopment) {
-      setTimeout(() => {
-        addBotMessage(school.childAgeTitle);
-        setStep("childAge");
-      }, 300);
-
-      return;
-    }
-
-    setTimeout(() => {
-      addBotMessage(school.timeTitle);
-      setStep("time");
-    }, 300);
-  }
-
-  function chooseEnglishGoal(value: string) {
-    setEnglishGoal(value);
-    addUserMessage(value);
-
-    if (
-      value.includes("IELTS") ||
-      value.includes("CEFR") ||
-      value.includes("Общий английский")
-    ) {
-      setTimeout(() => {
-        addBotMessage(school.levelTitle);
-        setStep("level");
-      }, 300);
-
-      return;
-    }
-
-    setTimeout(() => {
-      addBotMessage(school.timeTitle);
-      setStep("time");
-    }, 300);
-  }
-
-  function chooseLanguageGoal(value: string) {
-    setLanguageGoal(value);
-    addUserMessage(value);
-
-    if (
-      value.includes("изучаю") ||
-      value.includes("разговорную")
-    ) {
-      setTimeout(() => {
-        addBotMessage(school.levelTitle);
-        setStep("level");
-      }, 300);
-
-      return;
-    }
-
-    setTimeout(() => {
-      addBotMessage(school.timeTitle);
-      setStep("time");
-    }, 300);
-  }
-
-  function chooseLevel(value: string) {
-    setLevel(value);
-    addUserMessage(value);
-
-    setTimeout(() => {
-      addBotMessage(school.timeTitle);
-      setStep("time");
-    }, 300);
-  }
-
-  function chooseChildAge(value: string) {
-    setChildAge(value);
-    addUserMessage(value);
-
-    setTimeout(() => {
-      addBotMessage(school.timeTitle);
-      setStep("time");
-    }, 300);
-  }
-
-  function chooseTime(value: string) {
-    setTime(value);
-    addUserMessage(value);
-
-    setTimeout(() => {
-      if (audience === "👨‍👩‍👧 Для ребёнка") {
-        addBotMessage(school.childNameTitle);
-        setStep("childName");
-        return;
-      }
-
-      addBotMessage(school.adultNameTitle);
-      setStep("adultName");
-    }, 300);
-  }
-
-  function submitChildName() {
-    const value = childName.trim();
-
-    if (!value) return;
-
-    addUserMessage(value);
-
-    setTimeout(() => {
-      addBotMessage(school.parentNameTitle);
-      setStep("parentName");
-    }, 300);
-  }
-
-  function submitParentName() {
-    const value = parentName.trim();
-
-    if (!value) return;
-
-    addUserMessage(value);
-
-    setTimeout(() => {
-      addBotMessage(school.phoneTitle);
-      setStep("phone");
-    }, 300);
-  }
-
-  function submitAdultName() {
-    const value = adultName.trim();
-
-    if (!value) return;
-
-    addUserMessage(value);
-
-    setTimeout(() => {
-      addBotMessage(school.phoneTitle);
-      setStep("phone");
-    }, 300);
-  }
-
-async function submitPhone() {
-  const value = phone.trim();
-
-  if (!value) return;
-
-  addUserMessage(value);
-
-  console.log("REGISTRATION DATA:", {
-    name: adultName || childName,
-    phone: value,
-    direction,
-    englishGoal,
-    languageGoal,
-    level,
-  });
-
-  const { error } = await supabase
-    .from("registrations")
-    .insert({
-      name: adultName || childName,
-      phone: value,
-      course: direction.includes("Английский") ? englishGoal : languageGoal,
-      level: level,
-      email: null,
-    });
-
-  if (error) {
-    console.error("Supabase error message:", error.message);
-    console.error("Supabase error details:", error.details);
-    console.error("Supabase error hint:", error.hint);
-    console.error("Supabase error code:", error.code);
-
-    addBotMessage(
-      `❌ Ошибка: ${error.message}`
-    );
-
-    return;
-  }
-
-  setTimeout(() => {
-    addBotMessage(school.successText);
-    setStep("success");
-  }, 500);
-}
-
-  function resetChat() {
-    setMessages([
-      {
-        from: "bot",
-        text: school.welcomeText,
-      },
-    ]);
-
-    setStep("welcome");
-
-    setAudience("");
-    setDirection("");
-    setEnglishGoal("");
-    setLanguageGoal("");
-    setLevel("");
-    setChildAge("");
-    setTime("");
-    setChildName("");
-    setParentName("");
-    setAdultName("");
-    setPhone("");
-  }
-
-  const currentDirections =
-    school.directions[
-      audience as keyof typeof school.directions
-    ] ?? [];
-
+  const label = (key: Step) => getChoices(key, draft).find(item => item.id === draft[key])?.label ?? draft[key];
   return (
-    <div className="flex h-[760px] w-full max-w-[460px] flex-col overflow-hidden rounded-[28px] border border-[#253342] bg-[#0B1420] shadow-2xl">
-
-      {/* HEADER */}
-      <div className="flex items-center gap-3 border-b border-[#253342] bg-[#1F2C38] px-4 py-4">
-     <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-  <img
-    src="/mugenro-header.png"
-    alt="MUGENRO"
-    className="h-full w-full object-contain"
-  />
-</div>
-
-        <div className="min-w-0">
-          <div className="text-lg font-bold leading-tight text-white">
-            {school.name}
-          </div>
-
-          <div className="mt-1 text-sm text-[#AFC0D0]">
-            🤖 {school.subtitle}
-          </div>
-        </div>
-      </div>
-
-      {/* MESSAGES */}
-      <div className="flex-1 overflow-y-auto px-4 py-4">
-        <div className="flex flex-col gap-4">
-
-          {messages.map((message, index) => (
-            <div
-              key={`${message.from}-${index}`}
-              className={`flex ${
-                message.from === "user"
-                  ? "justify-end"
-                  : "justify-start"
-              }`}
-            >
-              <div
-                className={`max-w-[82%] whitespace-pre-line rounded-2xl px-4 py-3 text-sm leading-6 ${
-                  message.from === "user"
-                    ? "rounded-br-md bg-[#2E5D89] text-white"
-                    : "rounded-bl-md bg-[#172636] text-white"
-                }`}
-              >
-                {message.text}
-              </div>
-            </div>
+    <section aria-label="Запись на пробное занятие" className="flex h-[min(820px,calc(100dvh-2rem))] min-h-[440px] w-full max-w-[500px] flex-col overflow-hidden rounded-[28px] border border-[#253342] bg-[#0B1420] shadow-2xl">
+      <header className="flex shrink-0 items-center gap-3 border-b border-[#253342] bg-[#1F2C38] px-5 py-4">
+        <Image src="/mugenro-header.png" alt="MUGENRO" width={64} height={64} priority className="h-14 w-14 rounded-xl object-contain" />
+        <div><h1 className="text-lg font-bold text-white">{school.name}</h1><p className="text-sm text-[#AFC0D0]">Запись на бесплатное пробное занятие</p></div>
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5" role="log" aria-live="polite" aria-relevant="additions text">
+        <div className="space-y-4">
+          <p className="chat-bubble">{school.welcomeText}</p>
+          {started && steps.slice(0, index).map(key => (
+            <div key={key} className="space-y-2"><p className="chat-bubble">{prompts[key]}</p><p className="ml-auto max-w-[85%] break-words rounded-2xl bg-[#2E5D89] px-4 py-3 text-sm text-white">{label(key)}</p></div>
           ))}
-
-          <div ref={messagesEndRef} />
-
+          {started && step && <p className="chat-bubble">{prompts[step]}</p>}
+          {review && !success && <p className="chat-bubble">Проверьте ответы выше. Отправьте заявку — администратор свяжется с вами и подтвердит время занятия.</p>}
+          {success && <p className="chat-bubble" role="status">{school.successText}</p>}
+          <div ref={end} />
         </div>
       </div>
-
-      {/* ACTION AREA */}
-      <div className="border-t border-[#253342] bg-[#111D29] p-4">
-
-        {/* WELCOME */}
-        {step === "welcome" && (
-          <button
-            onClick={startChat}
-            className="w-full rounded-xl bg-[#2E5D89] px-4 py-4 text-base font-medium text-white transition hover:bg-[#376D9F] active:scale-[0.99]"
-          >
-            🚀 Записаться на пробное
-          </button>
-        )}
-
-        {/* AUDIENCE */}
-        {step === "audience" && (
-          <div className="grid grid-cols-1 gap-2">
-            {school.audiences.map((item) => (
-              <button
-                key={item}
-                onClick={() => chooseAudience(item)}
-                className="w-full rounded-xl bg-[#2E5D89] px-4 py-3 text-left text-sm text-white transition hover:bg-[#376D9F]"
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* DIRECTIONS */}
-        {step === "direction" && (
-          <div className="grid grid-cols-1 gap-2">
-            {currentDirections.map((item) => (
-              <button
-                key={item}
-                onClick={() => chooseDirection(item)}
-                className="w-full rounded-xl bg-[#2E5D89] px-4 py-3 text-left text-sm text-white transition hover:bg-[#376D9F]"
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* ENGLISH GOALS */}
-        {step === "englishGoal" && (
-          <div className="grid grid-cols-1 gap-2">
-            {school.englishGoals.map((item) => (
-              <button
-                key={item}
-                onClick={() => chooseEnglishGoal(item)}
-                className="w-full rounded-xl bg-[#2E5D89] px-4 py-3 text-left text-sm text-white transition hover:bg-[#376D9F]"
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* OTHER LANGUAGE GOALS */}
-        {step === "languageGoal" && (
-          <div className="grid grid-cols-1 gap-2">
-            {school.languageGoals.map((item) => (
-              <button
-                key={item}
-                onClick={() => chooseLanguageGoal(item)}
-                className="w-full rounded-xl bg-[#2E5D89] px-4 py-3 text-left text-sm text-white transition hover:bg-[#376D9F]"
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* LEVEL */}
-        {step === "level" && (
-          <div className="grid grid-cols-2 gap-2">
-            {school.levels.map((item) => (
-              <button
-                key={item}
-                onClick={() => chooseLevel(item)}
-                className="rounded-xl bg-[#2E5D89] px-3 py-3 text-sm text-white transition hover:bg-[#376D9F]"
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* CHILD AGE */}
-        {step === "childAge" && (
-          <div className="grid grid-cols-2 gap-2">
-            {school.childAges.map((item) => (
-              <button
-                key={item}
-                onClick={() => chooseChildAge(item)}
-                className="rounded-xl bg-[#2E5D89] px-3 py-3 text-sm text-white transition hover:bg-[#376D9F]"
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* TIME */}
-        {step === "time" && (
-          <div className="grid grid-cols-2 gap-2">
-            {school.times.map((item) => (
-              <button
-                key={item}
-                onClick={() => chooseTime(item)}
-                className="rounded-xl bg-[#2E5D89] px-3 py-3 text-sm text-white transition hover:bg-[#376D9F]"
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* CHILD NAME */}
-        {step === "childName" && (
-          <div className="flex gap-2">
-            <input
-              value={childName}
-              onChange={(e) => setChildName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  submitChildName();
-                }
-              }}
-              placeholder="Имя ребёнка"
-              className="min-w-0 flex-1 rounded-xl border border-[#304357] bg-[#0B1420] px-4 py-3 text-sm text-white outline-none placeholder:text-[#718096] focus:border-[#3B78AA]"
-            />
-
-            <button
-              onClick={submitChildName}
-              className="rounded-xl bg-[#2E5D89] px-5 text-sm font-medium text-white"
-            >
-              Далее
-            </button>
-          </div>
-        )}
-
-        {/* PARENT NAME */}
-        {step === "parentName" && (
-          <div className="flex gap-2">
-            <input
-              value={parentName}
-              onChange={(e) => setParentName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  submitParentName();
-                }
-              }}
-              placeholder="Имя родителя"
-              className="min-w-0 flex-1 rounded-xl border border-[#304357] bg-[#0B1420] px-4 py-3 text-sm text-white outline-none placeholder:text-[#718096] focus:border-[#3B78AA]"
-            />
-
-            <button
-              onClick={submitParentName}
-              className="rounded-xl bg-[#2E5D89] px-5 text-sm font-medium text-white"
-            >
-              Далее
-            </button>
-          </div>
-        )}
-
-        {/* ADULT / TEEN NAME */}
-        {step === "adultName" && (
-          <div className="flex gap-2">
-            <input
-              value={adultName}
-              onChange={(e) => setAdultName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  submitAdultName();
-                }
-              }}
-              placeholder="Ваше имя"
-              className="min-w-0 flex-1 rounded-xl border border-[#304357] bg-[#0B1420] px-4 py-3 text-sm text-white outline-none placeholder:text-[#718096] focus:border-[#3B78AA]"
-            />
-
-            <button
-              onClick={submitAdultName}
-              className="rounded-xl bg-[#2E5D89] px-5 text-sm font-medium text-white"
-            >
-              Далее
-            </button>
-          </div>
-        )}
-
-        {/* PHONE */}
-        {step === "phone" && (
-          <div className="flex gap-2">
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  submitPhone();
-                }
-              }}
-              placeholder="+998 90 123 45 67"
-              type="tel"
-              className="min-w-0 flex-1 rounded-xl border border-[#304357] bg-[#0B1420] px-4 py-3 text-sm text-white outline-none placeholder:text-[#718096] focus:border-[#3B78AA]"
-            />
-
-            <button
-              onClick={submitPhone}
-              className="rounded-xl bg-[#2E5D89] px-5 text-sm font-medium text-white"
-            >
-              Отправить
-            </button>
-          </div>
-        )}
-
-        {/* SUCCESS */}
-        {step === "success" && (
-          <button
-            onClick={resetChat}
-            className="w-full rounded-xl border border-[#304357] bg-[#172636] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#203346]"
-          >
-            🔄 Новая заявка
-          </button>
-        )}
-
+      <div className="max-h-[48dvh] shrink-0 overflow-y-auto border-t border-[#253342] bg-[#111D29] p-4">
+        {error && <p role="alert" className="mb-3 rounded-lg bg-red-950/50 p-3 text-sm text-red-200">{error}</p>}
+        {!started && <button className="primary-button w-full" onClick={() => setStarted(true)}>Записаться на пробное</button>}
+        {started && !success && step && options.length > 0 && <div className="grid grid-cols-2 gap-2">{options.map(option => <button className="choice-button" key={option.id} onClick={() => answer(option.id)}>{option.label}</button>)}</div>}
+        {started && !success && step && options.length === 0 && <form className="flex gap-2" onSubmit={event => { event.preventDefault(); answer(input); }}>
+          <label htmlFor="chat-answer" className="sr-only">{prompts[step]}</label>
+          <input id="chat-answer" ref={inputRef} value={input} onChange={event => setInput(event.target.value)} type={step === 'phone' ? 'tel' : 'text'} autoComplete={step === 'phone' ? 'tel' : 'name'} maxLength={step === 'phone' ? 32 : 100} placeholder={placeholders[step]} aria-invalid={Boolean(error)} className="min-w-0 flex-1 rounded-xl border border-[#526579] bg-[#0B1420] px-3 py-3 text-white placeholder:text-slate-400" />
+          <button className="primary-button" type="submit">Далее</button>
+        </form>}
+        {review && !success && <div className="space-y-3">
+          <label className="flex items-start gap-3 text-sm leading-5 text-slate-200"><input type="checkbox" checked={consent} disabled={sending} onChange={event => setConsent(event.target.checked)} className="mt-1 h-4 w-4 shrink-0" />Согласен передать указанные данные London School для связи по этой заявке.</label>
+          <button className="primary-button w-full" disabled={!consent || sending} onClick={send}>{sending ? 'Отправляем…' : 'Отправить заявку'}</button>
+        </div>}
+        {started && !success && index > 0 && <button onClick={back} disabled={sending} className="mt-3 px-2 py-2 text-sm text-slate-300 underline underline-offset-4 disabled:opacity-50">Назад — изменить ответ</button>}
+        {success && <button className="primary-button w-full" onClick={reset}>Новая заявка</button>}
+        <p className="mt-3 text-center text-xs text-slate-400">Нужна помощь? <a className="text-slate-200 underline" href={'tel:' + school.contactPhone.replace(/\s/g, '')}>{school.contactPhone}</a></p>
       </div>
-    </div>
+    </section>
   );
 }
+
