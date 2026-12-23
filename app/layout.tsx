@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "London School | AI Assistant",
-  description: "AI-powered student assistant for London School",
+  title: "Учебный центр «Пример» | Бот записи (демо)",
+  description: "Демо бота записи для учебных центров",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

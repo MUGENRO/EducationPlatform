@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { school } from "../../data/school";
-import { supabase } from "../../lib/supabase";
 
 type Step =
   | "welcome"
@@ -45,6 +44,7 @@ export default function ChatDemo() {
   const [parentName, setParentName] = useState("");
   const [adultName, setAdultName] = useState("");
   const [phone, setPhone] = useState("");
+  const [sending, setSending] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -72,6 +72,18 @@ export default function ChatDemo() {
         text,
       },
     ]);
+  }
+
+  // Перед выбором времени для ребёнка всегда спрашиваем возраст
+  function askTime() {
+    if (audience === "👨‍👩‍👧 Для ребёнка" && !childAge) {
+      addBotMessage(school.childAgeTitle);
+      setStep("childAge");
+      return;
+    }
+
+    addBotMessage(school.timeTitle);
+    setStep("time");
   }
 
   function startChat() {
@@ -141,10 +153,7 @@ export default function ChatDemo() {
       return;
     }
 
-    setTimeout(() => {
-      addBotMessage(school.timeTitle);
-      setStep("time");
-    }, 300);
+    setTimeout(askTime, 300);
   }
 
   function chooseEnglishGoal(value: string) {
@@ -164,10 +173,7 @@ export default function ChatDemo() {
       return;
     }
 
-    setTimeout(() => {
-      addBotMessage(school.timeTitle);
-      setStep("time");
-    }, 300);
+    setTimeout(askTime, 300);
   }
 
   function chooseLanguageGoal(value: string) {
@@ -186,20 +192,14 @@ export default function ChatDemo() {
       return;
     }
 
-    setTimeout(() => {
-      addBotMessage(school.timeTitle);
-      setStep("time");
-    }, 300);
+    setTimeout(askTime, 300);
   }
 
   function chooseLevel(value: string) {
     setLevel(value);
     addUserMessage(value);
 
-    setTimeout(() => {
-      addBotMessage(school.timeTitle);
-      setStep("time");
-    }, 300);
+    setTimeout(askTime, 300);
   }
 
   function chooseChildAge(value: string) {
@@ -268,49 +268,57 @@ export default function ChatDemo() {
   }
 
 async function submitPhone() {
-  const value = phone.trim();
+    const value = phone.trim();
 
-  if (!value) return;
+    if (!value || sending) return;
 
-  addUserMessage(value);
+    if (value.replace(/\D/g, "").length < 9) {
+      addBotMessage("Проверьте номер: нужно не меньше 9 цифр.");
+      return;
+    }
 
-  console.log("REGISTRATION DATA:", {
-    name: adultName || childName,
-    phone: value,
-    direction,
-    englishGoal,
-    languageGoal,
-    level,
-  });
+    setSending(true);
+    addUserMessage(value);
 
-  const { error } = await supabase
-    .from("registrations")
-    .insert({
-      name: adultName || childName,
-      phone: value,
-      course: direction.includes("Английский") ? englishGoal : languageGoal,
-      level: level,
-      email: null,
-    });
+    const isChild = audience === "👨‍👩‍👧 Для ребёнка";
+    let ok = false;
 
-  if (error) {
-    console.error("Supabase error message:", error.message);
-    console.error("Supabase error details:", error.details);
-    console.error("Supabase error hint:", error.hint);
-    console.error("Supabase error code:", error.code);
+    try {
+      const response = await fetch("/api/registrations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          audience,
+          course: direction,
+          goal: englishGoal || languageGoal,
+          level,
+          child_name: isChild ? childName : "",
+          child_age: isChild ? childAge : "",
+          preferred_time: time,
+          name: isChild ? parentName : adultName,
+          phone: value,
+        }),
+      });
 
-    addBotMessage(
-      `❌ Ошибка: ${error.message}`
-    );
+      ok = response.ok;
+    } catch {
+      ok = false;
+    }
 
-    return;
+    setSending(false);
+
+    if (!ok) {
+      addBotMessage(
+        `Не получилось отправить заявку. Попробуйте ещё раз или позвоните нам: ${school.contactPhone}`
+      );
+      return;
+    }
+
+    setTimeout(() => {
+      addBotMessage(school.successText);
+      setStep("success");
+    }, 500);
   }
-
-  setTimeout(() => {
-    addBotMessage(school.successText);
-    setStep("success");
-  }, 500);
-}
 
   function resetChat() {
     setMessages([
@@ -602,7 +610,8 @@ async function submitPhone() {
 
             <button
               onClick={submitPhone}
-              className="rounded-xl bg-[#2E5D89] px-5 text-sm font-medium text-white"
+              disabled={sending}
+              className="disabled:opacity-50 rounded-xl bg-[#2E5D89] px-5 text-sm font-medium text-white"
             >
               Отправить
             </button>
