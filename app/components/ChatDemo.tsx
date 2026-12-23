@@ -309,7 +309,9 @@ async function submitPhone() {
 
     if (!ok) {
       addBotMessage(
-        `Не получилось отправить заявку. Попробуйте ещё раз или позвоните нам: ${school.contactPhone}`
+        school.contactPhone
+          ? `Не получилось отправить заявку. Попробуйте ещё раз или позвоните нам: ${school.contactPhone}`
+          : "Не получилось отправить заявку. Попробуйте ещё раз чуть позже."
       );
       return;
     }

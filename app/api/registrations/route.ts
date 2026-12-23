@@ -1,4 +1,4 @@
-import { supabase } from "../../../lib/supabase";
+import { getSupabase } from "../../../lib/supabase";
 
 // Поля заявки и подписи для Telegram
 const FIELDS = {
@@ -17,6 +17,13 @@ type Field = keyof typeof FIELDS;
 type Lead = Record<Field, string>;
 
 async function saveToDatabase(lead: Lead) {
+  const supabase = getSupabase();
+
+  if (!supabase) {
+    console.error("Supabase is not configured");
+    return false;
+  }
+
   const { error } = await supabase
     .from("registrations")
     .insert({ ...lead, email: null });

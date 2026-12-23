@@ -136,6 +136,12 @@ Required environment variables include:
 
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 
+`TELEGRAM_BOT_TOKEN` (server only, secret)
+
+`TELEGRAM_CHAT_ID` (server only)
+
+Before deploying, run `supabase/add_lead_fields.sql` in the Supabase SQL Editor.
+
 These values should be configured through the deployment environment and should not be hardcoded into the source code.
 
 ---
