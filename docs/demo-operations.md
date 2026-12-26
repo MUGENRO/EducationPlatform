@@ -21,7 +21,7 @@ The migration in `supabase/migrations/20261020000100_registration_contract.sql` 
 
 Existing rows are retained. The contact CHECK is NOT VALID to avoid rejecting old data during rollout; PostgreSQL still checks new/updated rows. No applicant data is needed for deployment verification.
 
-Public SELECT, UPDATE, DELETE and TRUNCATE are revoked. A legacy direct INSERT path is temporarily retained for the previous website. Once the new website is verified live, revoke direct INSERT from anon/authenticated and remove the legacy INSERT policy in a separate migration. The RPC continues to work through its narrowly scoped private definer function.
+Public SELECT, UPDATE, DELETE and TRUNCATE are revoked. The first migration temporarily retained a legacy direct INSERT path for the previous website. `supabase/migrations/20261226000100_close_direct_registration_insert.sql` closes it: it revokes direct INSERT from anon/authenticated, drops the legacy INSERT policy, and rolls itself back if the RPC could no longer write. Apply it once a real registration through the new website has been verified. The RPC continues to work through its narrowly scoped private definer function.
 
 Do not run migrations blindly against a different project. Confirm project identity and migration history first. SQL smoke tests must use synthetic values in a transaction ending in ROLLBACK. Browser tests that create synthetic rows must remove only their own exact UUID/name pairs afterwards.
 
