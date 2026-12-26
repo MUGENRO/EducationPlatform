@@ -5,21 +5,19 @@ const choices = (items: [string, string][]): Choice[] => items.map(([id, label])
 export const audiences = choices([['adult','Для себя'],['child','Для ребёнка'],['teen','Для подростка']]);
 export const directions = [
   { id: 'english', label: 'Английский язык', audiences: ['adult','child','teen'], kind: 'english' },
-  { id: 'russian', label: 'Русский язык', audiences: ['adult','child','teen'], kind: 'language' },
-  { id: 'uzbek', label: 'Узбекский язык', audiences: ['adult','child','teen'], kind: 'language' },
-  { id: 'korean', label: 'Корейский язык', audiences: ['adult','child','teen'], kind: 'language' },
-  { id: 'ielts', label: 'IELTS', audiences: ['adult','teen'], kind: 'exam' },
-  { id: 'cefr', label: 'CEFR', audiences: ['adult','teen'], kind: 'exam' },
-  { id: 'business', label: 'Бизнес-английский', audiences: ['adult'], kind: 'exam' },
-  { id: 'speaking', label: 'Разговорный клуб', audiences: ['adult','teen'], kind: 'exam' },
-  { id: 'math', label: 'Математика на английском', audiences: ['adult','teen'], kind: 'other' },
-  { id: 'admission', label: 'Подготовка к поступлению', audiences: ['teen'], kind: 'other' },
-  { id: 'mental', label: 'Ментальная арифметика', audiences: ['child'], kind: 'other' },
-  { id: 'chess', label: 'Шахматы', audiences: ['child'], kind: 'other' },
-  { id: 'drawing', label: 'Рисование', audiences: ['child'], kind: 'other' },
-  { id: 'preschool', label: 'Подготовка к школе', audiences: ['child'], kind: 'other' },
+  { id: 'german', label: 'Немецкий язык', audiences: ['adult','child','teen'], kind: 'language' },
+  { id: 'spanish', label: 'Испанский язык', audiences: ['adult','teen'], kind: 'language' },
+  { id: 'conversation', label: 'Разговорная практика', audiences: ['adult','teen'], kind: 'exam' },
+  { id: 'programming', label: 'Программирование', audiences: ['adult','teen'], kind: 'other' },
+  { id: 'design', label: 'Графический дизайн', audiences: ['adult','teen'], kind: 'other' },
+  { id: 'public-speaking', label: 'Ораторское мастерство', audiences: ['adult','teen'], kind: 'other' },
+  { id: 'marketing', label: 'Интернет-маркетинг', audiences: ['adult'], kind: 'other' },
+  { id: 'school-math', label: 'Школьная математика', audiences: ['child','teen'], kind: 'other' },
+  { id: 'robotics', label: 'Робототехника', audiences: ['child','teen'], kind: 'other' },
+  { id: 'art-studio', label: 'Творческая студия', audiences: ['child'], kind: 'other' },
+  { id: 'logic', label: 'Развитие логики', audiences: ['child'], kind: 'other' },
 ];
-export const englishGoals = choices([['general','Общий английский'],['ielts','IELTS'],['cefr','CEFR'],['speaking','Разговорный английский'],['business','Бизнес-английский'],['admission','Подготовка к поступлению']]);
+export const englishGoals = choices([['general','Общий курс'],['conversation','Свободно общаться'],['work','Для работы'],['travel','Для путешествий'],['school','Для учёбы']]);
 export const languageGoals = choices([['from-zero','Начинаю с нуля'],['continuing','Уже изучаю язык'],['speaking','Хочу улучшить разговорную речь'],['unsure','Пока не знаю']]);
 export const levels = choices(['Beginner','Elementary','Pre-Intermediate','Intermediate','Upper-Intermediate','Advanced','unsure'].map(value => [value, value === 'unsure' ? 'Пока не знаю' : value]));
 export const ages = choices([['3-4','3–4 года'],['5-6','5–6 лет'],['7-9','7–9 лет'],['10-12','10–12 лет'],['13-17','13–17 лет']]);

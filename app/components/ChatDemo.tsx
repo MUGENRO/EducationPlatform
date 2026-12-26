@@ -75,6 +75,7 @@ export default function ChatDemo() {
         <Image src="/mugenro-header.png" alt="MUGENRO" width={64} height={64} priority className="h-14 w-14 rounded-xl object-contain" />
         <div><h1 className="text-lg font-bold text-white">{school.name}</h1><p className="text-sm text-[#AFC0D0]">Запись на бесплатное пробное занятие</p></div>
       </header>
+      {school.demoNotice && <p className="shrink-0 border-b border-amber-500/40 bg-amber-950/60 px-5 py-2 text-center text-xs text-amber-100">{school.demoNotice}</p>}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5" role="log" aria-live="polite" aria-relevant="additions text">
         <div className="space-y-4">
           <p className="chat-bubble">{school.welcomeText}</p>
@@ -97,7 +98,7 @@ export default function ChatDemo() {
           <button className="primary-button" type="submit">Далее</button>
         </form>}
         {review && !success && <div className="space-y-3">
-          <label className="flex items-start gap-3 text-sm leading-5 text-slate-200"><input type="checkbox" checked={consent} disabled={sending} onChange={event => setConsent(event.target.checked)} className="mt-1 h-4 w-4 shrink-0" />Согласен передать указанные данные London School для связи по этой заявке.</label>
+          <label className="flex items-start gap-3 text-sm leading-5 text-slate-200"><input type="checkbox" checked={consent} disabled={sending} onChange={event => setConsent(event.target.checked)} className="mt-1 h-4 w-4 shrink-0" />{school.consentText}</label>
           <button className="primary-button w-full" disabled={!consent || sending} onClick={send}>{sending ? 'Отправляем…' : 'Отправить заявку'}</button>
         </div>}
         {started && !success && index > 0 && <button onClick={back} disabled={sending} className="mt-3 px-2 py-2 text-sm text-slate-300 underline underline-offset-4 disabled:opacity-50">Назад — изменить ответ</button>}
