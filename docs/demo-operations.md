@@ -25,9 +25,19 @@ Public SELECT, UPDATE, DELETE and TRUNCATE are revoked. The first migration temp
 
 Do not run migrations blindly against a different project. Confirm project identity and migration history first. SQL smoke tests must use synthetic values in a transaction ending in ROLLBACK. Browser tests that create synthetic rows must remove only their own exact UUID/name pairs afterwards.
 
+## Telegram notifications
+
+The website posts to `app/api/registrations/route.ts`, which saves the registration through `submit_registration` and then sends a Telegram message. The message has the student's name, the parent's name for a child, the phone number, course, audience, child age group, preferred time and a short request number. This is personal data, including children's: use a private chat limited to administrators, remove people who leave, and delete messages that are no longer needed.
+
+1. Create a bot with @BotFather and keep its token secret.
+2. Add the bot to a private administrators' chat and find the chat ID.
+3. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel for Production only, then redeploy.
+
+Without these variables registrations are still saved and the server logs a warning. Delivery is best effort and is not retried, so check the table regularly. If a visitor retries after a lost response, the same request number may arrive twice while only one row exists.
+
 ## Hosting
 
-Deploy the repository to the existing Vercel Education Platform project. Set both public environment variables in the intended environment before building. This repository's frontend does not need a private database key. The existing deployment is not updated merely by changing local files.
+Deploy the repository to the existing Vercel Education Platform project. Set both public environment variables in the intended environment before building. No private database key is needed. The only secret is the optional Telegram bot token. The existing deployment is not updated merely by changing local files.
 
 Check: child/chess/age/time/parent, adult/IELTS, another language, invalid phone, double click, failed request + retry, back/change branch, and mobile viewport. A success message must appear only after the RPC succeeds.
 

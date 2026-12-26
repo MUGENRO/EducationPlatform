@@ -79,3 +79,18 @@ export function buildRegistration(draft: Draft, requestId: string) {
   };
 }
 export type Registration = ReturnType<typeof buildRegistration>;
+// Contains personal data: send it only to the private administrators' chat and never log it.
+export function notificationText(registration: Registration): string {
+  const label = (items: Choice[], id: string | null) => items.find(item => item.id === id)?.label;
+  const age = label(ages, registration.child_age_group);
+  return [
+    '📥 Новая заявка на пробное занятие', '',
+    `Ученик: ${registration.name}`,
+    ...(registration.parent_name ? [`Родитель: ${registration.parent_name}`] : []),
+    `Телефон: ${registration.phone}`, '',
+    `Направление: ${registration.course}`,
+    `Для кого: ${label(audiences, registration.audience)}${age ? `, ${age}` : ''}`,
+    `Удобное время: ${label(times, registration.preferred_time)}`,
+    `Номер заявки: ${registration.request_id.slice(0, 8)}`,
+  ].join('\n');
+}

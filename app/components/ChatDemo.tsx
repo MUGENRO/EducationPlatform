@@ -2,8 +2,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { school } from '../../data/school';
-import { buildRegistration, getChoices, getSteps, validateAnswer, type Draft, type Step } from '../../lib/registration';
-import { submitRegistration } from '../../lib/supabase';
+import { getChoices, getSteps, validateAnswer, type Draft, type Step } from '../../lib/registration';
 
 const prompts: Record<Step, string> = {
   audience: 'Для кого подбираем обучение?', direction: 'Какое направление вас интересует?',
@@ -54,7 +53,13 @@ export default function ChatDemo() {
     busy.current = true; setSending(true); setError('');
     try {
       requestId.current ||= crypto.randomUUID();
-      await submitRegistration(buildRegistration(draft, requestId.current));
+      const response = await fetch('/api/registrations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId: requestId.current, draft }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) throw new Error('Registration was not accepted');
       setSuccess(true);
     } catch {
       setError('Не удалось отправить заявку. Ответы сохранены на этой странице. Попробуйте ещё раз или позвоните в школу.');
