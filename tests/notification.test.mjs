@@ -4,7 +4,7 @@ import { buildRegistration, notificationText } from '../lib/registration.ts';
 import { sendTelegram } from '../lib/telegram.ts';
 
 const id = '52fb2385-d566-4b1c-9a34-ed835273906f';
-const child = { audience: 'child', direction: 'chess', age: '7-9', time: 'morning', name: 'Тест Ребёнок', parent: 'Тест Родитель', phone: '901234567' };
+const child = { audience: 'child', direction: 'robotics', age: '7-9', time: 'morning', name: 'Тест Ребёнок', parent: 'Тест Родитель', phone: '901234567' };
 
 function setup(t, reply) {
   const saved = { token: process.env.TELEGRAM_BOT_TOKEN, chat: process.env.TELEGRAM_CHAT_ID };
@@ -19,11 +19,11 @@ function setup(t, reply) {
 
 test('notification has the contacts and the request details', () => {
   const text = notificationText(buildRegistration(child, id));
-  for (const part of ['Ученик: Тест Ребёнок', 'Родитель: Тест Родитель', 'Телефон: +998901234567', 'Шахматы', 'Для ребёнка, 7–9 лет', 'Утром', '52fb2385']) assert.ok(text.includes(part), part);
+  for (const part of ['Ученик: Тест Ребёнок', 'Родитель: Тест Родитель', 'Телефон: +998901234567', 'Робототехника', 'Для ребёнка, 7–9 лет', 'Утром', '52fb2385']) assert.ok(text.includes(part), part);
   assert.ok(!/undefined|null/.test(text));
 });
 test('adult notification has no parent or age', () => {
-  const text = notificationText(buildRegistration({ audience: 'adult', direction: 'ielts', level: 'Beginner', time: 'evening', name: 'Тест Взрослый', phone: '901234567' }, id));
+  const text = notificationText(buildRegistration({ audience: 'adult', direction: 'conversation', level: 'Beginner', time: 'evening', name: 'Тест Взрослый', phone: '901234567' }, id));
   assert.ok(text.includes('Ученик: Тест Взрослый') && text.includes('Для кого: Для себя\n'));
   assert.ok(!/Родитель|undefined|null/.test(text));
 });

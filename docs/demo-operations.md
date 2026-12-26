@@ -13,7 +13,9 @@ npm run build
 npm start
 ```
 
-The application is a guided registration assistant, not a generative AI assistant. The current school is London School. School identity/contact text lives in `data/school.ts`; typed choices and flow rules live in `lib/registration.ts`.
+The application is a guided registration assistant, not a generative AI assistant. The current school is fictional. School identity, contact, consent and demo-notice text lives in `data/school.ts`; typed choices and flow rules live in `lib/registration.ts`.
+
+Courses and English goals are also listed in the `submit_registration` database function. To change them, edit `lib/registration.ts` and add a migration that replaces the function, as `supabase/migrations/20261226000200_demo_school_catalog.sql` does. Apply it right before deploying the website. `tests/catalog.test.mjs` fails when the two lists differ.
 
 ## Database deployment
 
@@ -39,7 +41,7 @@ Without these variables registrations are still saved and the server logs a warn
 
 Deploy the repository to the existing Vercel Education Platform project. Set both public environment variables in the intended environment before building. No private database key is needed. The only secret is the optional Telegram bot token. The existing deployment is not updated merely by changing local files.
 
-Check: child/chess/age/time/parent, adult/IELTS, another language, invalid phone, double click, failed request + retry, back/change branch, and mobile viewport. A success message must appear only after the RPC succeeds.
+Check: child/robotics/age/time/parent, adult/conversation practice, another language, invalid phone, double click, failed request + retry, back/change branch, and mobile viewport. A success message must appear only after the RPC succeeds.
 
 Administrators view applications through the authenticated Supabase dashboard. This release does not introduce a public admin screen. The per-phone limiter is basic abuse protection; add CAPTCHA or a trusted server-side IP limiter before a large public advertising campaign.
 

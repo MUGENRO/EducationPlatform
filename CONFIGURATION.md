@@ -4,7 +4,7 @@
 
 Education Platform is designed as an AI-native education technology platform developed by **MUGENRO**.
 
-The current version contains a demonstration configuration for **London School**.
+The current version contains a demonstration configuration for **Demo School (fictional)**.
 
 This document describes the configuration structure currently used by the project and explains the role of client-specific configuration within the platform.
 
@@ -31,7 +31,7 @@ The current school configuration is located at:
 
 `data/school.ts`
 
-This file contains the information used by the current London School demonstration.
+This file contains the information used by the current Demo School (fictional) demonstration.
 
 The configuration includes:
 
@@ -56,7 +56,7 @@ The configuration includes:
 
 The current demonstration is configured for:
 
-**London School**
+**Demo School (fictional)**
 
 The school configuration is used to demonstrate how an educational organization can interact with students or parents through an AI-assisted conversational interface.
 
@@ -118,7 +118,7 @@ The component currently handles the interactive demonstration flow, including:
 - Sending registration data to Supabase
 - Displaying the final confirmation message
 
-The current implementation is optimized for the London School demonstration.
+The current implementation is optimized for the Demo School (fictional) demonstration.
 
 ---
 
@@ -186,7 +186,7 @@ The current version should be understood as:
 
 → product platform
 
-→ London School configuration
+→ Demo School (fictional) configuration
 
 → conversational education assistant
 
@@ -240,7 +240,7 @@ The long-term direction is to allow MUGENRO to provide a reusable software platf
 
 ## Important Note
 
-The current London School implementation is a demonstration configuration.
+The current Demo School (fictional) implementation is a demonstration configuration.
 
 It should not be interpreted as evidence that the platform already provides complete multi-tenant functionality.
 
